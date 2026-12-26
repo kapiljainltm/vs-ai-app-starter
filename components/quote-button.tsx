@@ -15,11 +15,17 @@ type QuoteState =
  */
 export function QuoteButton() {
   const [state, setState] = useState<QuoteState>({ status: "idle" });
+  const [recentQuotes, setRecentQuotes] = useState<string[]>([]);
 
   async function showQuote() {
     setState({ status: "loading" });
     try {
-      const res = await fetch("/api/quote", { method: "POST" });
+      const res = await fetch("/api/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ recentQuotes }),
+      });
       const data = await res.json();
       if (
         !res.ok ||
@@ -38,6 +44,11 @@ export function QuoteButton() {
         author: data.author,
         model: data.model,
       });
+      setRecentQuotes((quotes) =>
+        [...quotes, data.quote].filter(
+          (quote, index, all) => all.indexOf(quote) === index,
+        ).slice(-20),
+      );
     } catch {
       setState({
         status: "error",
